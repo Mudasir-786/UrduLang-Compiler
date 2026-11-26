@@ -1,0 +1,3 @@
+// Expected Output: 15
+rakho x = ((20 - 5) * 2) / (1 + 1);
+likho(x);

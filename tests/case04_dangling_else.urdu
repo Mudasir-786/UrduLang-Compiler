@@ -1,0 +1,8 @@
+// Expected Output: 2
+rakho a = 5;
+rakho b = 10;
+agar (a < b)
+    agar (b < 5)
+        likho(1);
+    warna
+        likho(2);

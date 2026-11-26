@@ -1,0 +1,6 @@
+// Expected Output: -5 then 2
+rakho a = 5;
+rakho b = -a;
+likho(b);
+rakho rem = 17 % 5;
+likho(rem);

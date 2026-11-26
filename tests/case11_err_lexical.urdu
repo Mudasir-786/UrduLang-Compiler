@@ -1,0 +1,3 @@
+// Expected Error: Lexical Error on line 2
+rakho x = 10;
+rakho y = 20 @ 5;

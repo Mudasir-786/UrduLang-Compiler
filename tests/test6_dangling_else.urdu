@@ -1,0 +1,7 @@
+rakho x = 5;
+rakho y = 10;
+agar (x < y)
+    agar (y < 5)
+        likho(1);
+    warna
+        likho(2);

@@ -1,0 +1,3 @@
+rakho price = 500;
+rakho tax = price @ 10;
+rakho total = price $ tax;

@@ -1,0 +1,3 @@
+// Expected Error: Semantic Error (variable 'x' already declared)
+rakho int x = 10;
+rakho int x = 25;

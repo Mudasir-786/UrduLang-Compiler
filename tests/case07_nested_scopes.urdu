@@ -1,0 +1,7 @@
+// Expected Output: 50 then 10
+rakho int val = 10;
+{
+    rakho int val = 50;
+    likho(val);
+}
+likho(val);

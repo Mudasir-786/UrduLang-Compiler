@@ -1,0 +1,8 @@
+// Expected Output: 1
+rakho a = 10;
+rakho b = 20;
+agar ((a < b && b == 20) || !(a == 10)) {
+    likho(1);
+} warna {
+    likho(0);
+}

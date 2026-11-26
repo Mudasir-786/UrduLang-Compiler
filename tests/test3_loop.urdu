@@ -1,0 +1,6 @@
+rakho count = 0;
+parho(count);
+jab_tak (count < 5) {
+    count = count + 1;
+    likho(count);
+}

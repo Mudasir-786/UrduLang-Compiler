@@ -1,0 +1,6 @@
+rakho a = 10
+rakho b = 20;
+agar (a < ) {
+    likho(b);
+}
+likho(b);

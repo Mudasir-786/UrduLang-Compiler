@@ -1,0 +1,2 @@
+// Expected Error: Semantic Error (cannot assign float to int)
+rakho int count = 3.14;

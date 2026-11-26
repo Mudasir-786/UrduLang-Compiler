@@ -1,0 +1,8 @@
+// Expected Output: 20
+rakho x = 10;
+rakho y = 20;
+agar (x < y) {
+    likho(y);
+} warna {
+    likho(x);
+}

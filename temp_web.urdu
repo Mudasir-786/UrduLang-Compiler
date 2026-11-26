@@ -1,0 +1,13 @@
+// Pass/Fail and Distinction Checker
+var int marks = 72;
+
+if (marks >= 80) {
+    print(100); // Distinction code
+} else {
+    if (marks >= 50) {
+        print(50); // Pass code
+    } else {
+        print(0);  // Fail code
+    }
+}
+// Output: 100

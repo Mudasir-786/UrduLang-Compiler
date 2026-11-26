@@ -1,0 +1,8 @@
+// Expected Output: 120 (5! = 120)
+rakho n = 5;
+rakho fact = 1;
+jab_tak (n > 1) {
+    fact = fact * n;
+    n = n - 1;
+}
+likho(fact);

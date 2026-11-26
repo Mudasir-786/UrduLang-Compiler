@@ -1,0 +1,7 @@
+rakho int a = 10;
+rakho float b = a + 2.5;
+{
+    rakho int a = 99;
+    likho(a);
+}
+likho(b);

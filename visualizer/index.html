@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UrduLang Compiler Studio — CSC-402</title>
+<style>
+  :root {
+    --bg: #12131c;
+    --panel: #1a1c27;
+    --panel-alt: #141620;
+    --border: #2e3244;
+    --text: #f8f8f2;
+    --muted: #8b95b5;
+    --cyan: #8be9fd;
+    --green: #50fa7b;
+    --orange: #ffb86c;
+    --pink: #ff79c6;
+    --purple: #bd93f9;
+    --red: #ff5555;
+    --yellow: #f1fa8c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header {
+    background: linear-gradient(90deg, #1a1c27 0%, #212434 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  @keyframes titleFlow {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    background: linear-gradient(90deg, #8be9fd, #ff79c6, #50fa7b, #bd93f9, #ffb86c, #8be9fd);
+    background-size: 300% 300%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: titleFlow 6s ease infinite;
+  }
+  header p { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
+  .controls { display: flex; align-items: center; gap: 10px; }
+  .btn {
+    background: linear-gradient(90deg, #50fa7b, #8be9fd); color: #0b131e; font-weight: 700; border: none;
+    padding: 9px 18px; border-radius: 6px; cursor: pointer; font-size: 0.92rem;
+    box-shadow: 0 2px 10px rgba(80, 250, 123, 0.25);
+  }
+  .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+  .btn-sec { background: linear-gradient(90deg, #ff79c6, #bd93f9); color: #0f1018; box-shadow: 0 2px 10px rgba(189, 147, 249, 0.25); }
+  select {
+    background: var(--panel-alt); color: var(--cyan); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 6px; font-size: 0.88rem; font-weight: 600;
+  }
+  .workspace {
+    display: grid; grid-template-columns: 430px 1fr; min-height: calc(100vh - 68px);
+  }
+  @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; } }
+  .editor-pane {
+    background: #14161f; border-right: 1px solid var(--border);
+    padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .editor-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.82rem; color: #e2e8f0; background: #212432;
+    padding: 7px 12px; border-radius: 6px 6px 0 0; border: 1px solid #34384c; border-bottom: none;
+  }
+  .dots { display: flex; gap: 6px; align-items: center; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .editor-header span.lang-tag { color: var(--green); font-weight: 600; }
+
+  /* Editor */
+  .vscode-box {
+    position: relative; flex: 1; min-height: 320px; display: flex;
+    background: #1a1c27; border: 1px solid #34384c; border-radius: 0 0 6px 6px;
+    overflow: hidden; font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: 14px; line-height: 1.65;
+  }
+  .line-numbers {
+    width: 44px; padding: 12px 8px 12px 0; background: #161822; color: #6272a4;
+    text-align: right; user-select: none; border-right: 1px solid #282a36; overflow: hidden;
+  }
+  .code-layer-wrap { position: relative; flex: 1; overflow: hidden; }
+  .code-highlight, .code-input {
+    position: absolute; inset: 0; margin: 0; padding: 12px 14px;
+    font-family: inherit; font-size: inherit; line-height: inherit;
+    tab-size: 4; white-space: pre; overflow: auto; border: none; outline: none;
+  }
+  .code-highlight { pointer-events: none; color: #f8f8f2; z-index: 1; }
+  .code-input { background: transparent; color: transparent; caret-color: #ff79c6; resize: none; z-index: 2; }
+  .code-input::selection { background: rgba(98, 114, 164, 0.55); }
+
+  /* Editor Token Colors */
+  .tok-decl { color: var(--orange); font-weight: 700; }
+  .tok-ctrl { color: var(--pink); font-weight: 700; }
+  .tok-func { color: var(--yellow); font-weight: 700; }
+  .tok-type { color: var(--cyan); font-weight: 700; }
+  .tok-num  { color: var(--purple); font-weight: 600; }
+  .tok-com  { color: #6272a4; font-style: italic; }
+  .tok-op   { color: var(--green); font-weight: 600; }
+  .tok-brk  { color: #ffd700; font-weight: 700; }
+  .tok-id   { color: #f8f8f2; }
+
+  /* Right Pane & Colorful Tabs */
+  .right-pane { display: flex; flex-direction: column; background: var(--bg); }
+  .tabs {
+    display: flex; flex-wrap: wrap; background: #181a24;
+    border-bottom: 1px solid var(--border); padding: 0 16px; gap: 6px;
+  }
+  .tab {
+    padding: 12px 14px; cursor: pointer; border-bottom: 3px solid transparent;
+    color: var(--muted); font-weight: 600; font-size: 0.88rem; user-select: none;
+    transition: color 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab[data-tab="output"].active  { color: var(--green);  border-bottom-color: var(--green); }
+  .tab[data-tab="tokens"].active  { color: var(--pink);   border-bottom-color: var(--pink); }
+  .tab[data-tab="ast"].active     { color: var(--purple); border-bottom-color: var(--purple); }
+  .tab[data-tab="symbols"].active { color: var(--cyan);   border-bottom-color: var(--cyan); }
+  .tab[data-tab="tac"].active     { color: var(--orange); border-bottom-color: var(--orange); }
+  .tab[data-tab="errors"].active  { color: var(--yellow); border-bottom-color: var(--yellow); }
+
+  .badge { background: #282a36; color: var(--text); padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; margin-left: 5px; }
+  .badge.err { background: var(--red); color: #fff; }
+  .badge.ok  { background: var(--green); color: #08120c; font-weight: 700; }
+
+  .panels { padding: 20px; flex: 1; overflow-y: auto; }
+  .panel {
+    display: none; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px; box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+  }
+  .panel.active { display: block; }
+
+  /* Colorful Console Output */
+  .console-header {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #212432; padding: 8px 14px; border-radius: 6px 6px 0 0;
+    border: 1px solid #34384c; border-bottom: none; font-size: 0.82rem; color: var(--cyan);
+  }
+  .console-body {
+    background: #11131b; border: 1px solid #34384c; border-radius: 0 0 6px 6px;
+    padding: 14px; font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.96rem;
+  }
+  .out-line {
+    display: flex; align-items: center; gap: 12px; padding: 4px 6px;
+    border-radius: 4px; color: var(--green); font-weight: 600;
+  }
+  .out-line:hover { background: rgba(80, 250, 123, 0.06); }
+  .out-prompt { color: var(--pink); user-select: none; }
+
+  /* Colorful Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { background: #212432; color: var(--cyan); font-weight: 700; letter-spacing: 0.3px; }
+  tr:hover td { background: rgba(139, 233, 253, 0.04); }
+
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 5px;
+    font-family: monospace; font-size: 0.82rem; font-weight: 700;
+  }
+  .p-pink   { background: rgba(255,121,198,0.16); color: var(--pink); border: 1px solid rgba(255,121,198,0.35); }
+  .p-cyan   { background: rgba(139,233,253,0.16); color: var(--cyan); border: 1px solid rgba(139,233,253,0.35); }
+  .p-orange { background: rgba(255,184,108,0.16); color: var(--orange); border: 1px solid rgba(255,184,108,0.35); }
+  .p-purple { background: rgba(189,147,249,0.16); color: var(--purple); border: 1px solid rgba(189,147,249,0.35); }
+  .p-green  { background: rgba(80,250,123,0.16);  color: var(--green);  border: 1px solid rgba(80,250,123,0.35); }
+  .p-yellow { background: rgba(241,250,140,0.16); color: var(--yellow); border: 1px solid rgba(241,250,140,0.35); }
+
+  /* Colorful AST Tree */
+  .tree ul { list-style: none; padding-left: 22px; border-left: 1px dashed #44475a; margin: 5px 0; }
+  .tree > ul { border-left: none; padding-left: 0; }
+  .tree li { margin: 7px 0; }
+  .node-pill {
+    display: inline-block; background: #212432; border: 1px solid #3c4057;
+    padding: 5px 11px; border-radius: 6px; font-family: monospace; font-size: 0.86rem; font-weight: 600;
+  }
+  .node-stmt { border-left: 3px solid var(--pink); color: var(--pink); }
+  .node-decl { border-left: 3px solid var(--orange); color: var(--orange); }
+  .node-expr { border-left: 3px solid var(--green); color: var(--green); }
+  .node-lit  { border-left: 3px solid var(--purple); color: var(--purple); }
+  .node-id   { border-left: 3px solid var(--cyan); color: var(--cyan); }
+  .node-line { color: var(--muted); font-size: 0.76rem; margin-left: 8px; }
+
+  .err-card {
+    background: rgba(255,85,85,0.14); border-left: 4px solid var(--red);
+    color: #ffb3b3; padding: 12px 14px; border-radius: 6px; margin-bottom: 8px; font-family: monospace;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>UrduLang Live Compiler Studio</h1>
+    <p>CSC-402 Compiler Construction • Full Vibrant Syntax &amp; Phase Visualizer</p>
+  </div>
+  <div class="controls">
+    <select id="presetSelect" onchange="loadPreset()">
+      <option value="fibonacci">Example 1: Fibonacci Series (jab_tak)</option>
+      <option value="prime">Example 2: Prime Number Check</option>
+      <option value="grade">Example 3: Grade &amp; Float Promotion</option>
+      <option value="error">Example 4: Semantic &amp; Syntax Errors</option>
+    </select>
+    <button class="btn" onclick="compileCode()">&#9654; Compile &amp; Run</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <div class="editor-pane">
+    <div style="display:flex; flex-direction:column; flex:1;">
+      <div class="editor-header">
+        <div class="dots">
+          <span class="dot" style="background:#ff5f56"></span>
+          <span class="dot" style="background:#ffbd2e"></span>
+          <span class="dot" style="background:#27c93f"></span>
+          <span style="margin-left:6px;">main.urdu</span>
+        </div>
+        <span class="lang-tag">UrduLang • UTF-8</span>
+      </div>
+      <div class="vscode-box">
+        <div class="line-numbers" id="lineNumbers">1</div>
+        <div class="code-layer-wrap">
+          <pre class="code-highlight" id="codeHighlight" aria-hidden="true"></pre>
+          <textarea class="code-input" id="codeEditor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">// Fibonacci Series (First 7 terms)
+rakho int n = 7;
+rakho int a = 0;
+rakho int b = 1;
+rakho int count = 0;
+
+jab_tak (count < n) {
+    likho(a);
+    rakho int next_term = a + b;
+    a = b;
+    b = next_term;
+    count = count + 1;
+}</textarea>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-sec" onclick="compileCode()">&#9889; Compile &amp; Update All Tabs</button>
+  </div>
+
+  <div class="right-pane">
+    <div class="tabs">
+      <div class="tab active" data-tab="output">Program Output</div>
+      <div class="tab" data-tab="tokens">Tokens <span class="badge" id="cntTokens">0</span></div>
+      <div class="tab" data-tab="ast">Parse Tree / AST</div>
+      <div class="tab" data-tab="symbols">Symbol Table <span class="badge" id="cntSymbols">0</span></div>
+      <div class="tab" data-tab="tac">Three-Address Code <span class="badge" id="cntTac">0</span></div>
+      <div class="tab" data-tab="errors">Errors <span class="badge" id="cntErrors">0</span></div>
+    </div>
+
+    <div class="panels">
+      <div class="panel active" id="panel-output">
+        <div class="console-header">
+          <span>&#128187; Execution Console (TAC Interpreter)</span>
+          <span id="execStatus" style="color:var(--green); font-weight:700;">Ready</span>
+        </div>
+        <div class="console-body" id="viewOutput">Click "Compile &amp; Run" to see output...</div>
+      </div>
+
+      <div class="panel" id="panel-tokens">
+        <table><thead><tr><th>#</th><th>Line</th><th>Token Category</th><th>Lexeme</th></tr></thead><tbody id="viewTokens"></tbody></table>
+      </div>
+
+      <div class="panel" id="panel-ast"><div class="tree" id="viewAst"></div></div>
+
+      <div class="panel" id="panel-symbols">
+        <table><thead><tr><th>Variable Name</th><th>Data Type</th><th>Scope Level</th><th>Declared Line</th></tr></thead><tbody id="viewSymbols"></tbody></table>
+      </div>
+
+      <div class="panel" id="panel-tac">
+        <table><thead><tr><th>#</th><th>Operator</th><th>Arg 1</th><th>Arg 2</th><th>Result</th></tr></thead><tbody id="viewTac"></tbody></table>
+      </div>
+
+      <div class="panel" id="panel-errors"><div id="viewErrors"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const editor = document.getElementById('codeEditor');
+  const highlight = document.getElementById('codeHighlight');
+  const lineNums = document.getElementById('lineNumbers');
+
+  function esc(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlightUrduLang(src) {
+    const tokenRegex = /(\/\/[^\n]*)|\b(rakho)\b|\b(agar|warna|jab_tak)\b|\b(likho|parho)\b|\b(int|float)\b|\b(\d+(?:\.\d+)?)\b|\b([a-zA-Z_][a-zA-Z0-9_]*)\b|(<=|>=|==|!=|&&|\|\||[+\-*/%=<>!])|([{}()])/g;
+    let out = '';
+    let lastIndex = 0;
+    let m;
+
+    while ((m = tokenRegex.exec(src)) !== null) {
+      out += esc(src.slice(lastIndex, m.index));
+      const [full, com, decl, ctrl, fn, typ, num, id, op, brk] = m;
+      if (com)       out += `<span class="tok-com">${esc(com)}</span>`;
+      else if (decl) out += `<span class="tok-decl">${esc(decl)}</span>`;
+      else if (ctrl) out += `<span class="tok-ctrl">${esc(ctrl)}</span>`;
+      else if (fn)   out += `<span class="tok-func">${esc(fn)}</span>`;
+      else if (typ)  out += `<span class="tok-type">${esc(typ)}</span>`;
+      else if (num)  out += `<span class="tok-num">${esc(num)}</span>`;
+      else if (id)   out += `<span class="tok-id">${esc(id)}</span>`;
+      else if (op)   out += `<span class="tok-op">${esc(op)}</span>`;
+      else if (brk)  out += `<span class="tok-brk">${esc(brk)}</span>`;
+      lastIndex = tokenRegex.lastIndex;
+    }
+    out += esc(src.slice(lastIndex));
+    return out + (src.endsWith('\n') ? ' ' : '');
+  }
+
+  function syncEditor() {
+    const val = editor.value;
+    highlight.innerHTML = highlightUrduLang(val);
+    const lines = val.split('\n').length;
+    lineNums.innerHTML = Array.from({ length: lines }, (_, i) => i + 1).join('<br>');
+  }
+
+  editor.addEventListener('input', syncEditor);
+  editor.addEventListener('scroll', () => {
+    highlight.scrollTop = editor.scrollTop;
+    highlight.scrollLeft = editor.scrollLeft;
+    lineNums.scrollTop = editor.scrollTop;
+  });
+  editor.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      editor.value = editor.value.substring(0, start) + '    ' + editor.value.substring(end);
+      editor.selectionStart = editor.selectionEnd = start + 4;
+      syncEditor();
+    }
+  });
+
+  const PRESETS = {
+    fibonacci: `// Fibonacci Series (First 7 terms)\nrakho int n = 7;\nrakho int a = 0;\nrakho int b = 1;\nrakho int count = 0;\n\njab_tak (count < n) {\n    likho(a);\n    rakho int next_term = a + b;\n    a = b;\n    b = next_term;\n    count = count + 1;\n}`,
+    prime: `// Prime Number Check (1 = Prime, 0 = Not Prime)\nrakho int num = 17;\nrakho int is_prime = 1;\nrakho int i = 2;\n\njab_tak (i * i <= num) {\n    agar (num % i == 0) {\n        is_prime = 0;\n    }\n    i = i + 1;\n}\n\nlikho(is_prime);`,
+    grade: `// Student Percentage & Grade Level\nrakho int obtained = 425;\nrakho float total = 500.0;\nrakho float percentage = (obtained / total) * 100;\n\nlikho(percentage);\n\nagar (percentage >= 80.0) {\n    likho(1); // Grade A\n} warna {\n    likho(2); // Grade B\n}`,
+    error: `// Semantic & Type Mismatch Demo\nrakho int x = 10;\nrakho int x = 20;\nrakho int y = 3.14;\nz = x + 5;`
+  };
+
+  function loadPreset() {
+    const key = document.getElementById('presetSelect').value;
+    editor.value = PRESETS[key];
+    syncEditor();
+    compileCode();
+  }
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  async function compileCode() {
+    const code = editor.value;
+    try {
+      const res = await fetch('/compile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code })
+      });
+      const data = await res.json();
+      renderData(data);
+    } catch (err) {
+      alert('Server connection failed! Make sure python3 server.py is running.');
+    }
+  }
+
+  function tokenBadgeClass(tok) {
+    if (tok.includes('RAKHO')) return 'p-orange';
+    if (tok.includes('AGAR') || tok.includes('WARNA') || tok.includes('JAB_TAK')) return 'p-pink';
+    if (tok.includes('LIKHO') || tok.includes('PARHO')) return 'p-yellow';
+    if (tok.includes('TYPE')) return 'p-cyan';
+    if (tok.includes('LIT')) return 'p-purple';
+    if (tok === 'TOK_ID') return 'p-green';
+    return 'p-cyan';
+  }
+
+  function astNodeClass(kind) {
+    if (kind === 'AST_DECL' || kind === 'AST_ASSIGN') return 'node-decl';
+    if (kind === 'AST_IF' || kind === 'AST_WHILE' || kind === 'AST_PRINT' || kind === 'AST_INPUT') return 'node-stmt';
+    if (kind === 'AST_BINOP' || kind === 'AST_UNOP') return 'node-expr';
+    if (kind === 'AST_INT_LIT' || kind === 'AST_FLOAT_LIT') return 'node-lit';
+    return 'node-id';
+  }
+
+  function tacOpClass(op) {
+    if (op === 'IFFALSE' || op === 'GOTO' || op === 'LABEL') return 'p-pink';
+    if (op === 'PRINT' || op === 'READ') return 'p-yellow';
+    if (op === '=') return 'p-orange';
+    return 'p-green';
+  }
+
+  function renderAst(nodes) {
+    if (!nodes || nodes.length === 0) return '<p style="color:var(--muted)">No AST generated.</p>';
+    let html = '<ul>';
+    for (const n of nodes) {
+      if (!n) continue;
+      html += `<li><span class="node-pill ${astNodeClass(n.kind)}">${esc(n.label)}</span><span class="node-line">Line ${n.line}</span>`;
+      if (n.children && n.children.length) html += renderAst(n.children);
+      html += '</li>';
+    }
+    return html + '</ul>';
+  }
+
+  function renderData(data) {
+    const tokens = data.tokens || [];
+    document.getElementById('cntTokens').textContent = tokens.length;
+    document.getElementById('viewTokens').innerHTML = tokens.map((t, i) =>
+      `<tr>
+        <td style="color:var(--muted)">${i+1}</td>
+        <td style="color:var(--purple)">${t.line}</td>
+        <td><span class="pill ${tokenBadgeClass(t.token)}">${esc(t.token)}</span></td>
+        <td><strong style="color:var(--yellow); font-family:monospace;">${esc(t.lexeme)}</strong></td>
+      </tr>`
+    ).join('');
+
+    document.getElementById('viewAst').innerHTML = renderAst(data.ast);
+
+    const syms = data.symbols || [];
+    document.getElementById('cntSymbols').textContent = syms.length;
+    document.getElementById('viewSymbols').innerHTML = syms.map(s =>
+      `<tr>
+        <td><strong style="color:var(--yellow); font-family:monospace;">${esc(s.name)}</strong></td>
+        <td><span class="pill ${s.type === 'float' ? 'p-purple' : 'p-cyan'}">${esc(s.type)}</span></td>
+        <td><span class="pill p-orange">Scope ${s.scope}</span></td>
+        <td style="color:var(--muted)">Line ${s.line}</td>
+      </tr>`
+    ).join('');
+
+    const tac = data.tac || [];
+    document.getElementById('cntTac').textContent = tac.length;
+    document.getElementById('viewTac').innerHTML = tac.map(q =>
+      `<tr>
+        <td style="color:var(--muted)">${q.index}</td>
+        <td><span class="pill ${tacOpClass(q.op)}">${esc(q.op)}</span></td>
+        <td style="color:var(--cyan); font-family:monospace;">${esc(q.arg1)}</td>
+        <td style="color:var(--purple); font-family:monospace;">${esc(q.arg2)}</td>
+        <td><strong style="color:var(--orange); font-family:monospace;">${esc(q.result)}</strong></td>
+      </tr>`
+    ).join('');
+
+    const errors = data.errors || [];
+    const errBadge = document.getElementById('cntErrors');
+    errBadge.textContent = errors.length;
+    errBadge.className = 'badge ' + (errors.length ? 'err' : 'ok');
+
+    const statusEl = document.getElementById('execStatus');
+    if (errors.length === 0) {
+      statusEl.textContent = '✓ Compiled & Executed (0 Errors)';
+      statusEl.style.color = 'var(--green)';
+      const lines = (data.output || '').trim().split('\n').filter(Boolean);
+      if (lines.length === 0) {
+        document.getElementById('viewOutput').innerHTML = '<span style="color:var(--muted)">(Program executed with no output)</span>';
+      } else {
+        document.getElementById('viewOutput').innerHTML = lines.map(l =>
+          `<div class="out-line"><span class="out-prompt">&gt;&gt;</span><span>${esc(l)}</span></div>`
+        ).join('');
+      }
+      document.getElementById('viewErrors').innerHTML = '<p style="color:var(--green);font-weight:700;">&#10004; 0 Errors — All Phases Passed Successfully!</p>';
+    } else {
+      statusEl.textContent = '✗ Compilation Failed';
+      statusEl.style.color = 'var(--red)';
+      document.getElementById('viewOutput').innerHTML = '<span style="color:var(--red)">(Execution halted due to compilation errors — inspect the Errors tab)</span>';
+      document.getElementById('viewErrors').innerHTML = errors.map(e =>
+        `<div class="err-card"><strong>[${esc(e.phase)} Error]</strong> ${esc(e.message)}</div>`
+      ).join('');
+    }
+  }
+
+  window.onload = () => {
+    syncEditor();
+    compileCode();
+  };
+</script>
+</body>
+</html>

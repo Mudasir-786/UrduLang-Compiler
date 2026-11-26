@@ -1,0 +1,5 @@
+// Yeh comment ignore hona chahiye
+rakho val = (100 - 20) / 4 % 3; // Inline comment
+agar (!(val == 0) || val >= 2) {
+    likho(val);
+}

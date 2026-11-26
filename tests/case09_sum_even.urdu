@@ -1,0 +1,10 @@
+// Expected Output: 12 (2 + 4 + 6)
+rakho i = 1;
+rakho sum = 0;
+jab_tak (i <= 6) {
+    agar (i % 2 == 0) {
+        sum = sum + i;
+    }
+    i = i + 1;
+}
+likho(sum);

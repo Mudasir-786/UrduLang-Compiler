@@ -1,0 +1,5 @@
+//Basic variable declarations
+rakho x = 10;
+rakho float pi = 3.14;
+x = x + 5 * 2;
+likho(x); 

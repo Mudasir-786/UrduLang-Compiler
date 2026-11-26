@@ -1,0 +1,7 @@
+rakho a = 15;
+rakho b = 20;
+agar (a <= b && b != 0) {
+    likho(b);
+} warna {
+    likho(a);
+}

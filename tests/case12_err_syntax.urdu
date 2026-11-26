@@ -1,0 +1,4 @@
+// Expected Error: Syntax Error on line 1 (recovers and parses line 3)
+rakho x = 10
+rakho y = 20;
+likho(y);
