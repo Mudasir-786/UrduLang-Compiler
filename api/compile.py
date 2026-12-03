@@ -2,7 +2,6 @@ from http.server import BaseHTTPRequestHandler
 import json
 import re
 import time
-import urllib.request
 
 URDU_KEYWORDS = {
     "rakho", "int", "float", "ashariya", "string", "bool",
@@ -242,7 +241,7 @@ def run_python_sandbox(py_code, stdin_str):
         try:
             return next(lines)
         except StopIteration:
-            return "1"
+            return "4"
     env = {"__builtins__": __builtins__, "input": fake_input}
     try:
         with contextlib.redirect_stdout(out_buf):
@@ -319,32 +318,7 @@ def transpile_clike_to_py(code):
             py.append(f"{pad}break")
         elif "=" in clean:
             py.append(f"{pad}{clean}")
-    return "\n".join(py)
-
-def run_remote_or_fallback(code, lang, stdin_str):
-    comp_map = {"c": "gcc-head", "cpp": "g++-head", "java": "openjdk-head"}
-    if lang in comp_map:
-        payload = json.dumps({"compiler": comp_map[lang], "code": code, "stdin": stdin_str}).encode("utf-8")
-        req = urllib.request.Request(
-            "https://wandbox.org/api/compile.json",
-            data=payload,
-            headers={
-                "Content-Type": "application/json",
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-            }
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                res = json.loads(resp.read().decode("utf-8"))
-                out = res.get("program_output", "")
-                err = res.get("compiler_error", "") or res.get("program_error", "")
-                if out or err:
-                    return out, err
-        except Exception:
-            pass
-    # Built-in Vercel Native C/C++/Java Fallback Runner (Zero external downtime!)
-    py_equiv = transpile_clike_to_py(code)
-    return run_python_sandbox(py_equiv, stdin_str)
+    return "\n".join(py) if py else "pass"
 
 class handler(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -376,7 +350,8 @@ class handler(BaseHTTPRequestHandler):
             res_obj = compile_urdu_to_py_and_phases(code)
             res_obj["ast"][0]["label"] = f"Program ({lang_key.upper()})"
             res_obj["generated_codes"] = {lg: (code if lg == lang_key else f"// Direct {lang_key.upper()} mode") for lg in ("c", "cpp", "java", "python")}
-            out, err = run_remote_or_fallback(code, lang_key, user_stdin)
+            py_equiv = transpile_clike_to_py(code)
+            out, err = run_python_sandbox(py_equiv, user_stdin)
             res_obj["output"] = out
             if err:
                 res_obj["errors"].append({"phase": lang_key.upper(), "line": 0, "message": err})
