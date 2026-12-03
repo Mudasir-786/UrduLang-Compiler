@@ -44,7 +44,7 @@
     animation: titleFlow 6s ease infinite;
   }
   header p { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
-  .controls { display: flex; align-items: center; gap: 10px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .btn {
     background: linear-gradient(90deg, #50fa7b, #8be9fd); color: #0b131e; font-weight: 700; border: none;
     padding: 9px 18px; border-radius: 6px; cursor: pointer; font-size: 0.92rem;
@@ -108,13 +108,13 @@
   /* Right Pane & Colorful Tabs */
   .right-pane { display: flex; flex-direction: column; background: var(--bg); }
   .tabs {
-    display: flex; flex-wrap: wrap; background: #181a24;
-    border-bottom: 1px solid var(--border); padding: 0 16px; gap: 6px;
+    display: flex; flex-wrap: nowrap; overflow-x: auto; background: #181a24;
+    border-bottom: 1px solid var(--border); padding: 0 12px; gap: 2px;
   }
   .tab {
-    padding: 12px 14px; cursor: pointer; border-bottom: 3px solid transparent;
-    color: var(--muted); font-weight: 600; font-size: 0.88rem; user-select: none;
-    transition: color 0.15s;
+    padding: 12px 10px; cursor: pointer; border-bottom: 3px solid transparent;
+    color: var(--muted); font-weight: 600; font-size: 13px; user-select: none;
+    white-space: nowrap; transition: color 0.15s;
   }
   .tab:hover { color: var(--text); }
   .tab[data-tab="output"].active  { color: var(--green);  border-bottom-color: var(--green); }
@@ -152,7 +152,66 @@
   .out-line:hover { background: rgba(80, 250, 123, 0.06); }
   .out-prompt { color: var(--pink); user-select: none; }
 
-  /* Colorful Tables */
+  /* Inline Terminal Input */
+  .term-inline-input {
+    background: rgba(56, 189, 248, 0.14);
+    border: none;
+    border-bottom: 2px solid #38bdf8;
+    color: #38bdf8;
+    font-family: monospace;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 2px 6px;
+    min-width: 110px;
+    outline: none;
+  }
+
+  /* Action Buttons */
+  .ui-action-btn {
+    background: rgba(99, 102, 241, 0.15);
+    color: inherit;
+    border: 1px solid rgba(99, 102, 241, 0.45);
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .ui-action-btn:hover { background: rgba(99, 102, 241, 0.3); }
+
+  /* Light Theme Overrides */
+  body.light-theme {
+    --bg: #f4f6fb;
+    --panel: #ffffff;
+    --panel-alt: #eef2f9;
+    --border: #d0d7e6;
+    --text: #1e293b;
+    --muted: #64748b;
+  }
+  body.light-theme header,
+  body.light-theme .tabs,
+  body.light-theme .panel,
+  body.light-theme .vscode-box {
+    background: #ffffff !important;
+    color: #1e293b !important;
+    border-color: #d0d7e6 !important;
+  }
+  body.light-theme .code-input { caret-color: #0f172a !important; }
+  body.light-theme .code-highlight { color: #1e293b !important; }
+  body.light-theme .tok-decl { color: #c2410c !important; }
+  body.light-theme .tok-ctrl { color: #be185d !important; }
+  body.light-theme .tok-func { color: #b45309 !important; }
+  body.light-theme .tok-type { color: #0369a1 !important; }
+  body.light-theme .tok-num  { color: #6d28d9 !important; }
+  body.light-theme .tok-id   { color: #15803d !important; }
+  body.light-theme .tok-com  { color: #64748b !important; }
+  body.light-theme .term-inline-input { color: #0369a1; border-bottom-color: #0369a1; }
+
+  /* Tables & Pills */
   table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
   th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
   th { background: #212432; color: var(--cyan); font-weight: 700; letter-spacing: 0.3px; }
@@ -169,7 +228,7 @@
   .p-green  { background: rgba(80,250,123,0.16);  color: var(--green);  border: 1px solid rgba(80,250,123,0.35); }
   .p-yellow { background: rgba(241,250,140,0.16); color: var(--yellow); border: 1px solid rgba(241,250,140,0.35); }
 
-  /* Colorful AST Tree */
+  /* AST Tree */
   .tree ul { list-style: none; padding-left: 22px; border-left: 1px dashed #44475a; margin: 5px 0; }
   .tree > ul { border-left: none; padding-left: 0; }
   .tree li { margin: 7px 0; }
@@ -203,6 +262,19 @@
       <option value="prime">Example 2: Prime Number Check</option>
       <option value="grade">Example 3: Grade &amp; Float Promotion</option>
       <option value="error">Example 4: Semantic &amp; Syntax Errors</option>
+      <option value="armstrong">Example 5: Armstrong Number (UrduLang)</option>
+      <option value="java_unopt">Example 6: Unoptimized Benchmark (Java)</option>
+      <option value="python_fib">Example 7: Fibonacci &amp; Factorial (Python)</option>
+      <option value="cpp_arm">Example 8: Interactive Sum (C++)</option>
+    </select>
+    <button id="btnThemeToggle" type="button" class="ui-action-btn" onclick="toggleTheme()">&#9728;&#65039; Light</button>
+    <button id="btnDownloadCode" type="button" class="ui-action-btn" onclick="downloadSourceCode()">&#11015; Download</button>
+    <select id="targetLang" style="background:#0f172a;color:#38bdf8;border:1px solid #38bdf8;padding:8px 12px;border-radius:8px;font-weight:600;cursor:pointer;font-size:13px;">
+      <option value="tac">Target: TAC VM</option>
+      <option value="c">Target: C (GCC)</option>
+      <option value="cpp">Target: C++ (G++)</option>
+      <option value="java">Target: Java (JDK)</option>
+      <option value="python">Target: Python 3</option>
     </select>
     <button class="btn" onclick="compileCode()">&#9654; Compile &amp; Run</button>
   </div>
@@ -244,19 +316,21 @@ jab_tak (count < n) {
   </div>
 
   <div class="right-pane">
-    <div class="tabs">
+    <div class="tabs" id="mainTabBar">
       <div class="tab active" data-tab="output">Program Output</div>
       <div class="tab" data-tab="tokens">Tokens <span class="badge" id="cntTokens">0</span></div>
       <div class="tab" data-tab="ast">Parse Tree / AST</div>
       <div class="tab" data-tab="symbols">Symbol Table <span class="badge" id="cntSymbols">0</span></div>
       <div class="tab" data-tab="tac">Three-Address Code <span class="badge" id="cntTac">0</span></div>
+      <div class="tab" data-tab="optimizer" id="tab-optimizer-btn">Optimizer <span class="badge" id="optCnt" style="background:#10b981;color:#052e16;font-weight:700;">0</span></div>
+      <div class="tab" data-tab="target" id="tab-target-btn">Target Code <span class="badge" style="background:#38bdf8;color:#082f49;font-weight:700;">4</span></div>
       <div class="tab" data-tab="errors">Errors <span class="badge" id="cntErrors">0</span></div>
     </div>
 
     <div class="panels">
       <div class="panel active" id="panel-output">
         <div class="console-header">
-          <span>&#128187; Execution Console (TAC Interpreter)</span>
+          <span id="consoleTitle">&#128187; Execution Console (TAC Interpreter)</span>
           <span id="execStatus" style="color:var(--green); font-weight:700;">Ready</span>
         </div>
         <div class="console-body" id="viewOutput">Click "Compile &amp; Run" to see output...</div>
@@ -276,12 +350,22 @@ jab_tak (count < n) {
         <table><thead><tr><th>#</th><th>Operator</th><th>Arg 1</th><th>Arg 2</th><th>Result</th></tr></thead><tbody id="viewTac"></tbody></table>
       </div>
 
+      <div class="panel" id="panel-optimizer"></div>
+
+      <div class="panel" id="panel-target"></div>
+
       <div class="panel" id="panel-errors"><div id="viewErrors"></div></div>
     </div>
   </div>
 </div>
 
 <script>
+  let latestGeneratedCodes = { c: '', cpp: '', java: '', python: '' };
+  let activeLangTab = 'python';
+  let collectedStdinValues = [];
+  let interactiveSteps = [];
+  let validationErrorMsg = '';
+
   const editor = document.getElementById('codeEditor');
   const highlight = document.getElementById('codeHighlight');
   const lineNums = document.getElementById('lineNumbers');
@@ -290,6 +374,179 @@ jab_tak (count < n) {
     return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
+  function toggleTheme() {
+    const isLight = document.body.classList.toggle('light-theme');
+    const btn = document.getElementById('btnThemeToggle');
+    if (btn) btn.innerHTML = isLight ? '&#127769; Dark' : '&#9728;&#65039; Light';
+  }
+
+  function downloadSourceCode() {
+    const tgt = document.getElementById('targetLang')?.value || 'tac';
+    const fileMap = {
+      tac:    { name: 'program.urdu', content: editor.value },
+      c:      { name: 'program.c',    content: latestGeneratedCodes.c || editor.value },
+      cpp:    { name: 'program.cpp',  content: latestGeneratedCodes.cpp || editor.value },
+      java:   { name: 'Main.java',    content: latestGeneratedCodes.java || editor.value },
+      python: { name: 'program.py',   content: latestGeneratedCodes.python || editor.value }
+    };
+    const item = fileMap[tgt] || fileMap.tac;
+    const blob = new Blob([item.content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = item.name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // --- Type-Validated Inline Terminal Input ---
+  function detectVarTypes(code) {
+    const typeMap = {};
+    for (const m of code.matchAll(/\b(?:rakho\s+)?(int|float|double|long|short|String|string)\s+([^;=\n]+)/g)) {
+      const baseType = m[1].toLowerCase();
+      const declPart = m[2];
+      for (const v of declPart.split(',')) {
+        const name = v.trim().split(/[\s=\[\(]/)[0];
+        if (name && /^[a-zA-Z_]\w*$/.test(name)) {
+          typeMap[name] = (baseType === 'float' || baseType === 'double') ? 'float'
+                        : (baseType === 'string') ? 'string' : 'int';
+        }
+      }
+    }
+    return typeMap;
+  }
+
+  function parseInteractiveSteps(code) {
+    const steps = [];
+    const lines = code.split('\n');
+    const varTypes = detectVarTypes(code);
+    let pendingPrompt = '';
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('//') || line.startsWith('#')) continue;
+
+      const strMatch = line.match(/(?:cout\s*<<|printf\s*\(|System\.out\.print(?:ln)?\s*\()\s*"([^"]+)"/);
+      if (strMatch && !line.includes('cin') && !line.includes('scanf') && !line.includes('next')) {
+        pendingPrompt = strMatch[1];
+        continue;
+      }
+
+      for (const m of line.matchAll(/\bparho\s*\(\s*([a-zA-Z_]\w*)\s*\)/g)) {
+        const v = m[1];
+        steps.push({ prompt: pendingPrompt || `${v} = `, expectedType: varTypes[v] || 'int' });
+        pendingPrompt = '';
+      }
+
+      const cinMatch = line.match(/\bcin\s*((?:>>\s*[a-zA-Z_]\w*\s*)+)/);
+      if (cinMatch) {
+        const inlinePrompt = line.match(/cout\s*<<\s*"([^"]+)"/);
+        if (inlinePrompt) pendingPrompt = inlinePrompt[1];
+        const vars = [...cinMatch[1].matchAll(/>>\s*([a-zA-Z_]\w*)/g)].map(x => x[1]);
+        vars.forEach((v, idx) => {
+          steps.push({
+            prompt: (idx === 0 && pendingPrompt) ? pendingPrompt : `${v} = `,
+            expectedType: varTypes[v] || 'int'
+          });
+        });
+        pendingPrompt = '';
+      }
+
+      const scanfMatch = line.match(/\bscanf\s*\(([^,]+),([^)]+)\)/);
+      if (scanfMatch) {
+        const fmt = scanfMatch[1];
+        const vars = [...scanfMatch[2].matchAll(/&\s*([a-zA-Z_]\w*)/g)].map(x => x[1]);
+        vars.forEach((v, idx) => {
+          const inferred = fmt.includes('%f') || fmt.includes('%lf') ? 'float' : (fmt.includes('%s') ? 'string' : 'int');
+          steps.push({
+            prompt: (idx === 0 && pendingPrompt) ? pendingPrompt : `${v} = `,
+            expectedType: varTypes[v] || inferred
+          });
+        });
+        pendingPrompt = '';
+      }
+
+      const javaMatch = line.match(/\b([a-zA-Z_]\w*)\s*=\s*[a-zA-Z_]\w*\.(nextInt|nextDouble|nextFloat|nextLine|next)\s*\(/);
+      if (javaMatch) {
+        const mType = javaMatch[2];
+        const jType = mType === 'nextInt' ? 'int' : (mType === 'nextDouble' || mType === 'nextFloat') ? 'float' : 'string';
+        steps.push({ prompt: pendingPrompt || `${javaMatch[1]} = `, expectedType: jType });
+        pendingPrompt = '';
+      }
+
+      const pyMatch = line.match(/\binput\s*\(\s*(?:["']([^"']*)["'])?\s*\)/);
+      if (pyMatch) {
+        const varLeft = line.split('=')[0].trim();
+        const pType = line.includes('int(') ? 'int' : line.includes('float(') ? 'float' : 'string';
+        steps.push({ prompt: pyMatch[1] || pendingPrompt || `${varLeft} = `, expectedType: pType });
+        pendingPrompt = '';
+      }
+    }
+    return steps;
+  }
+
+  function validateTypedValue(val, expectedType) {
+    if (expectedType === 'int') {
+      if (!/^[+-]?\d+$/.test(val)) {
+        return 'Invalid input! Only integer numbers (e.g. 10, -5) are allowed for int.';
+      }
+    } else if (expectedType === 'float') {
+      if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(val)) {
+        return 'Invalid input! Only numeric/decimal values (e.g. 12.5) are allowed for float.';
+      }
+    }
+    return '';
+  }
+
+  function renderInteractiveTerminal() {
+    const viewOut = document.getElementById('viewOutput');
+    const stepIdx = collectedStdinValues.length;
+    let html = '';
+
+    for (let i = 0; i < stepIdx; i++) {
+      html += `<div class="out-line"><span class="out-prompt">&gt;&gt;</span><span>${esc(interactiveSteps[i].prompt)}<strong style="color:#38bdf8;">${esc(collectedStdinValues[i])}</strong></span></div>`;
+    }
+
+    if (stepIdx < interactiveSteps.length) {
+      const curStep = interactiveSteps[stepIdx];
+      html += `<div class="out-line"><span class="out-prompt">&gt;&gt;</span><span>${esc(curStep.prompt)}</span><input id="activeTermInput" class="term-inline-input" type="text" autocomplete="off" placeholder="${curStep.expectedType}" /></div>`;
+      if (validationErrorMsg) {
+        html += `<div style="color:#f87171;font-size:13px;margin-top:6px;font-weight:600;">&#9888;&#65039; ${esc(validationErrorMsg)}</div>`;
+      }
+      viewOut.innerHTML = html;
+
+      const inp = document.getElementById('activeTermInput');
+      if (inp) {
+        inp.focus();
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const val = inp.value.trim();
+            if (val === '') return;
+
+            const err = validateTypedValue(val, curStep.expectedType);
+            if (err) {
+              validationErrorMsg = err;
+              renderInteractiveTerminal();
+              return;
+            }
+
+            validationErrorMsg = '';
+            collectedStdinValues.push(val);
+            if (collectedStdinValues.length < interactiveSteps.length) {
+              renderInteractiveTerminal();
+            } else {
+              executeWithCollectedStdin();
+            }
+          }
+        });
+      }
+    }
+  }
+
+  // --- Syntax Highlighter ---
   function highlightUrduLang(src) {
     const tokenRegex = /(\/\/[^\n]*)|\b(rakho)\b|\b(agar|warna|jab_tak)\b|\b(likho|parho)\b|\b(int|float)\b|\b(\d+(?:\.\d+)?)\b|\b([a-zA-Z_][a-zA-Z0-9_]*)\b|(<=|>=|==|!=|&&|\|\||[+\-*/%=<>!])|([{}()])/g;
     let out = '';
@@ -319,6 +576,7 @@ jab_tak (count < n) {
     highlight.innerHTML = highlightUrduLang(val);
     const lines = val.split('\n').length;
     lineNums.innerHTML = Array.from({ length: lines }, (_, i) => i + 1).join('<br>');
+    refreshOptimizerPanel();
   }
 
   editor.addEventListener('input', syncEditor);
@@ -338,51 +596,211 @@ jab_tak (count < n) {
     }
   });
 
+  // --- Presets ---
   const PRESETS = {
     fibonacci: `// Fibonacci Series (First 7 terms)\nrakho int n = 7;\nrakho int a = 0;\nrakho int b = 1;\nrakho int count = 0;\n\njab_tak (count < n) {\n    likho(a);\n    rakho int next_term = a + b;\n    a = b;\n    b = next_term;\n    count = count + 1;\n}`,
     prime: `// Prime Number Check (1 = Prime, 0 = Not Prime)\nrakho int num = 17;\nrakho int is_prime = 1;\nrakho int i = 2;\n\njab_tak (i * i <= num) {\n    agar (num % i == 0) {\n        is_prime = 0;\n    }\n    i = i + 1;\n}\n\nlikho(is_prime);`,
     grade: `// Student Percentage & Grade Level\nrakho int obtained = 425;\nrakho float total = 500.0;\nrakho float percentage = (obtained / total) * 100;\n\nlikho(percentage);\n\nagar (percentage >= 80.0) {\n    likho(1); // Grade A\n} warna {\n    likho(2); // Grade B\n}`,
-    error: `// Semantic & Type Mismatch Demo\nrakho int x = 10;\nrakho int x = 20;\nrakho int y = 3.14;\nz = x + 5;`
+    error: `// Semantic & Type Mismatch Demo\nrakho int x = 10;\nrakho int x = 20;\nrakho int y = 3.14;\nz = x + 5;`,
+    armstrong: `// Armstrong Number Check (153 -> 1 = Yes, 0 = No)\nrakho int testNum = 153;\nrakho int original = testNum;\nrakho int sum = 0;\n\njab_tak (testNum > 0) {\n    rakho int digit = testNum % 10;\n    sum = sum + (digit * digit * digit);\n    testNum = testNum / 10;\n}\n\nagar (sum == original) {\n    likho(1);\n} warna {\n    likho(0);\n}`,
+    java_unopt: `public class Main {\n    public static void main(String[] args) {\n        int base = (10 * 5) + (20 / 4) - 5;\n        int bonus = (2 * 3) + (4 * 0);\n        int score = (base * 1) + 0;\n        int weighted = score * 4;\n        System.out.println("Base Score: " + base);\n        System.out.println("Bonus: " + bonus);\n        System.out.println("Weighted: " + weighted);\n    }\n}`,
+    python_fib: `def fibonacci(n):\n    seq = []\n    a, b = 0, 1\n    for _ in range(n):\n        seq.append(a)\n        a, b = b, a + b\n    return seq\n\nprint("Fibonacci (8 terms):", fibonacci(8))`,
+    cpp_arm: `#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b, c;\n    cout << "Enter the value of a: ";\n    cin >> a;\n    cout << "Enter the value of b: ";\n    cin >> b;\n    cout << "Enter the value of c: ";\n    cin >> c;\n    cout << "Total Sum = " << (a + b + c) << endl;\n    return 0;\n}`
   };
 
   function loadPreset() {
     const key = document.getElementById('presetSelect').value;
+    if (!PRESETS[key]) return;
+    const targetEl = document.getElementById('targetLang');
+    if (targetEl) {
+      if (key === 'java_unopt') targetEl.value = 'java';
+      else if (key === 'python_fib') targetEl.value = 'python';
+      else if (key === 'cpp_arm') targetEl.value = 'cpp';
+      else targetEl.value = 'tac';
+      targetEl.dispatchEvent(new Event('change'));
+    }
     editor.value = PRESETS[key];
     syncEditor();
     compileCode();
   }
 
+  // --- Tabs Navigation ---
   document.querySelectorAll('.tab').forEach(tab => {
     tab.addEventListener('click', () => {
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       tab.classList.add('active');
       document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+      if (tab.dataset.tab === 'optimizer') refreshOptimizerPanel();
+      if (tab.dataset.tab === 'target') renderTargetTab();
     });
   });
 
-  async function compileCode() {
+  // --- Compile & Execute ---
+  function compileCode() {
     const code = editor.value;
+    interactiveSteps = parseInteractiveSteps(code);
+    collectedStdinValues = [];
+    validationErrorMsg = '';
+    refreshOptimizerPanel();
+
+    if (interactiveSteps.length > 0) {
+      const statusEl = document.getElementById('execStatus');
+      if (statusEl) {
+        statusEl.textContent = '⏳ Waiting for Console Input...';
+        statusEl.style.color = '#fbbf24';
+      }
+      renderInteractiveTerminal();
+      return;
+    }
+    executeWithCollectedStdin();
+  }
+
+  async function executeWithCollectedStdin() {
+    const code = editor.value;
+    const targetEl = document.getElementById('targetLang');
+    const target = targetEl ? targetEl.value : 'tac';
+    const stdinVal = collectedStdinValues.length ? collectedStdinValues.join('\n') + '\n' : '';
+
     try {
       const res = await fetch('/compile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code })
+        body: JSON.stringify({ code, target, stdin: stdinVal })
       });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       renderData(data);
     } catch (err) {
+      console.error('Compile error:', err);
       alert('Server connection failed! Make sure python3 server.py is running.');
     }
   }
 
+  // --- Optimizer Tab Logic (Supports UrduLang, C, C++, Java, Python) ---
+  function runOpt(src) {
+    const raw = [];
+    let t = 1;
+    for (const line of (src || '').split('\n')) {
+      const s = line.replace(/\/\/.*$/, '').replace(/;$/, '').trim();
+      if (!s) continue;
+      const mD = s.match(/^(?:(?:rakho|var)\s+)?(?:int|float|double|long|short)\s+([a-zA-Z0-9_]+)\s*=\s*(.+)$/);
+      const mA = s.match(/^([a-zA-Z0-9_]+)\s*=\s*(.+)$/);
+      const mP = s.match(/^(?:likho|print)\s*\((.+)\)$/);
+      if (mD || mA) {
+        const lhs = (mD || mA)[1], rhs = (mD || mA)[2].trim();
+        const m3 = rhs.match(/^([a-zA-Z0-9_.]+)\s*([+\-*/%])\s*([a-zA-Z0-9_.]+)\s*([+\-*/%])\s*([a-zA-Z0-9_.]+)$/);
+        if (m3) {
+          if (['*','/','%'].includes(m3[4]) && ['+','-'].includes(m3[2])) {
+            raw.push(`t${t} = ${m3[3]} ${m3[4]} ${m3[5]}`, `t${t+1} = ${m3[1]} ${m3[2]} t${t}`, `${lhs} = t${t+1}`);
+          } else {
+            raw.push(`t${t} = ${m3[1]} ${m3[2]} ${m3[3]}`, `t${t+1} = t${t} ${m3[4]} ${m3[5]}`, `${lhs} = t${t+1}`);
+          }
+          t += 2;
+        } else {
+          raw.push(`${lhs} = ${rhs}`);
+        }
+      } else if (mP) {
+        raw.push(`print ${mP[1].trim()}`);
+      }
+    }
+    const logs = [], opt = [];
+    let folded = 0, alg = 0, dead = 0;
+    for (const c of raw) {
+      const m = c.match(/^([a-zA-Z0-9_]+)\s*=\s*([a-zA-Z0-9_.]+)\s*([+\-*/%])\s*([a-zA-Z0-9_.]+)$/);
+      if (m) {
+        let [, r, a1, op, a2] = m;
+        const n1 = Number(a1), n2 = Number(a2);
+        if (!isNaN(n1) && !isNaN(n2)) {
+          let v = op==='+'?n1+n2 : op==='-'?n1-n2 : op==='*'?n1*n2 : (op==='/'&&n2)?Math.trunc(n1/n2) : (op==='%'&&n2)?n1%n2 : null;
+          if (v !== null) { folded++; logs.push(['Constant Folding', c, `${r} = ${v}`]); opt.push(`${r} = ${v}`); continue; }
+        }
+        if ((op==='+'&&a2==='0')||(op==='-'&&a2==='0')||(op==='*'&&a2==='1')||(op==='/'&&a2==='1')) {
+          alg++; logs.push([`Algebraic (${op}${a2})`, c, `${r} = ${a1}`]);
+          if (r === a1) { dead++; continue; }
+          opt.push(`${r} = ${a1}`); continue;
+        }
+        if (op==='*'&&(a1==='0'||a2==='0')) {
+          alg++; logs.push(['Zero Multiplication', c, `${r} = 0`]); opt.push(`${r} = 0`); continue;
+        }
+        if (op==='*'&&a2==='2') {
+          alg++; logs.push(['Strength Reduction (*2)', c, `${r} = ${a1} + ${a1}`]); opt.push(`${r} = ${a1} + ${a1}`); continue;
+        }
+      }
+      const mc = c.match(/^([a-zA-Z0-9_]+)\s*=\s*([a-zA-Z0-9_.]+)$/);
+      if (mc && mc[1] === mc[2]) { dead++; logs.push(['Dead Code Removal', c, 'REMOVED']); continue; }
+      opt.push(c);
+    }
+    return { raw, opt, logs, folded, alg, dead };
+  }
+
+  function refreshOptimizerPanel() {
+    const d = runOpt(editor.value);
+    const cntEl = document.getElementById('optCnt');
+    if (cntEl) cntEl.textContent = d.folded + d.alg + d.dead;
+    const panel = document.getElementById('panel-optimizer');
+    if (!panel) return;
+    const rows = d.logs.length ? d.logs.map(x => `<tr style="border-bottom:1px solid #1e293b;"><td style="padding:7px;color:#34d399;font-weight:600;">${x[0]}</td><td style="padding:7px;font-family:monospace;color:#f87171;">${esc(x[1])}</td><td style="padding:7px;font-family:monospace;color:#38bdf8;">${esc(x[2])}</td></tr>`).join('')
+      : '<tr><td colspan="3" style="padding:10px;color:#94a3b8;">No redundant instructions in current code.</td></tr>';
+    panel.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;">
+        <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:10px;"><div style="font-size:12px;color:#94a3b8;">Constant Folding</div><div style="font-size:20px;font-weight:700;color:#38bdf8;">${d.folded}</div></div>
+        <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:10px;"><div style="font-size:12px;color:#94a3b8;">Algebraic / Strength</div><div style="font-size:20px;font-weight:700;color:#a78bfa;">${d.alg}</div></div>
+        <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:10px;"><div style="font-size:12px;color:#94a3b8;">Dead Code Removed</div><div style="font-size:20px;font-weight:700;color:#f87171;">${d.dead}</div></div>
+        <div style="background:#064e3b;border:1px solid #10b981;border-radius:8px;padding:10px;"><div style="font-size:12px;color:#a7f3d0;">TAC Reduced</div><div style="font-size:20px;font-weight:700;color:#34d399;">${d.raw.length} → ${d.opt.length}</div></div>
+      </div>
+      <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:10px;margin-bottom:14px;">
+        <div style="font-weight:700;color:#34d399;margin-bottom:6px;">⚡ Applied Optimizations</div>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">
+          <thead><tr style="border-bottom:1px solid #334155;color:#94a3b8;"><th style="padding:6px;">Pass</th><th style="padding:6px;">Unoptimized</th><th style="padding:6px;">Optimized</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:10px;"><div style="font-weight:700;color:#f87171;margin-bottom:6px;">Before (${d.raw.length})</div><pre style="margin:0;font-size:12px;color:#cbd5e1;">${esc(d.raw.map((l,i)=>(i+1)+'. '+l).join('\n'))}</pre></div>
+        <div style="background:#0f172a;border:1px solid #10b981;border-radius:8px;padding:10px;"><div style="font-weight:700;color:#34d399;margin-bottom:6px;">After (${d.opt.length})</div><pre style="margin:0;font-size:12px;color:#ecfdf5;">${esc(d.opt.map((l,i)=>(i+1)+'. '+l).join('\n'))}</pre></div>
+      </div>`;
+  }
+
+  // --- Target Code Tab Logic ---
+  function renderTargetTab() {
+    const panel = document.getElementById('panel-target');
+    if (!panel) return;
+    const langs = [
+      ['python', 'Python 3'],
+      ['cpp', 'C++ (G++)'],
+      ['java', 'Java (JDK)'],
+      ['c', 'C (GCC)']
+    ];
+    const pills = langs.map(([k, label]) => {
+      const active = activeLangTab === k;
+      return `<button data-lang="${k}" style="background:${active ? '#0284c7' : '#0f172a'};color:${active ? '#fff' : '#94a3b8'};border:1px solid ${active ? '#38bdf8' : '#1e293b'};padding:6px 14px;border-radius:8px;font-weight:600;cursor:pointer;margin-right:8px;">${label}</button>`;
+    }).join('');
+
+    const codeText = latestGeneratedCodes[activeLangTab] || '// Click Compile & Run to generate ' + activeLangTab.toUpperCase() + ' code';
+    panel.innerHTML = `
+      <div style="margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;">
+        <div>${pills}</div>
+        <span style="font-size:12px;color:#38bdf8;">Multi-Target AST Transcompiler</span>
+      </div>
+      <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:14px;">
+        <pre style="margin:0;font-family:monospace;font-size:13px;color:#e2e8f0;white-space:pre-wrap;">${esc(codeText)}</pre>
+      </div>`;
+
+    panel.querySelectorAll('button[data-lang]').forEach(b => {
+      b.onclick = () => { activeLangTab = b.getAttribute('data-lang'); renderTargetTab(); };
+    });
+  }
+
+  // --- Render Compiler Output & Phase Tables ---
   function tokenBadgeClass(tok) {
-    if (tok.includes('RAKHO')) return 'p-orange';
-    if (tok.includes('AGAR') || tok.includes('WARNA') || tok.includes('JAB_TAK')) return 'p-pink';
-    if (tok.includes('LIKHO') || tok.includes('PARHO')) return 'p-yellow';
-    if (tok.includes('TYPE')) return 'p-cyan';
-    if (tok.includes('LIT')) return 'p-purple';
-    if (tok === 'TOK_ID') return 'p-green';
+    const t = String(tok || '');
+    if (t.includes('RAKHO')) return 'p-orange';
+    if (t.includes('AGAR') || t.includes('WARNA') || t.includes('JAB_TAK')) return 'p-pink';
+    if (t.includes('LIKHO') || t.includes('PARHO')) return 'p-yellow';
+    if (t.includes('TYPE')) return 'p-cyan';
+    if (t.includes('LIT')) return 'p-purple';
+    if (t === 'TOK_ID') return 'p-green';
     return 'p-cyan';
   }
 
@@ -402,68 +820,92 @@ jab_tak (count < n) {
   }
 
   function renderAst(nodes) {
-    if (!nodes || nodes.length === 0) return '<p style="color:var(--muted)">No AST generated.</p>';
+    if (!Array.isArray(nodes) || nodes.length === 0) {
+      return '<p style="color:var(--muted)">No AST generated (or Direct Native Execution active).</p>';
+    }
     let html = '<ul>';
     for (const n of nodes) {
       if (!n) continue;
-      html += `<li><span class="node-pill ${astNodeClass(n.kind)}">${esc(n.label)}</span><span class="node-line">Line ${n.line}</span>`;
-      if (n.children && n.children.length) html += renderAst(n.children);
+      html += `<li><span class="node-pill ${astNodeClass(n.kind)}">${esc(n.label)}</span><span class="node-line">Line ${n.line ?? 0}</span>`;
+      if (Array.isArray(n.children) && n.children.length) html += renderAst(n.children);
       html += '</li>';
     }
     return html + '</ul>';
   }
 
   function renderData(data) {
-    const tokens = data.tokens || [];
+    latestGeneratedCodes = data.generated_codes || { c: '', cpp: '', java: '', python: '' };
+    renderTargetTab();
+
+    const targetEl = document.getElementById('targetLang');
+    const targetName = targetEl ? targetEl.options[targetEl.selectedIndex].text.replace('Target: ', '') : 'TAC Interpreter';
+    const consoleTitle = document.getElementById('consoleTitle');
+    if (consoleTitle) consoleTitle.textContent = `🖥️ Execution Console (${targetName})`;
+
+    const tokens = Array.isArray(data.tokens) ? data.tokens : [];
     document.getElementById('cntTokens').textContent = tokens.length;
-    document.getElementById('viewTokens').innerHTML = tokens.map((t, i) =>
-      `<tr>
+    document.getElementById('viewTokens').innerHTML = tokens.map((t, i) => {
+      const tokName = t.token || t.type || 'TOKEN';
+      const lex = t.lexeme ?? t.value ?? '';
+      return `<tr>
         <td style="color:var(--muted)">${i+1}</td>
-        <td style="color:var(--purple)">${t.line}</td>
-        <td><span class="pill ${tokenBadgeClass(t.token)}">${esc(t.token)}</span></td>
-        <td><strong style="color:var(--yellow); font-family:monospace;">${esc(t.lexeme)}</strong></td>
-      </tr>`
-    ).join('');
+        <td style="color:var(--purple)">${t.line ?? 1}</td>
+        <td><span class="pill ${tokenBadgeClass(tokName)}">${esc(tokName)}</span></td>
+        <td><strong style="color:var(--yellow); font-family:monospace;">${esc(lex)}</strong></td>
+      </tr>`;
+    }).join('');
 
     document.getElementById('viewAst').innerHTML = renderAst(data.ast);
 
-    const syms = data.symbols || [];
+    const syms = Array.isArray(data.symbols) ? data.symbols : [];
     document.getElementById('cntSymbols').textContent = syms.length;
     document.getElementById('viewSymbols').innerHTML = syms.map(s =>
       `<tr>
         <td><strong style="color:var(--yellow); font-family:monospace;">${esc(s.name)}</strong></td>
         <td><span class="pill ${s.type === 'float' ? 'p-purple' : 'p-cyan'}">${esc(s.type)}</span></td>
-        <td><span class="pill p-orange">Scope ${s.scope}</span></td>
-        <td style="color:var(--muted)">Line ${s.line}</td>
+        <td><span class="pill p-orange">Scope ${s.scope ?? 0}</span></td>
+        <td style="color:var(--muted)">Line ${s.line ?? 1}</td>
       </tr>`
     ).join('');
 
-    const tac = data.tac || [];
+    const tac = Array.isArray(data.tac) ? data.tac : [];
     document.getElementById('cntTac').textContent = tac.length;
-    document.getElementById('viewTac').innerHTML = tac.map(q =>
+    document.getElementById('viewTac').innerHTML = tac.map((q, idx) =>
       `<tr>
-        <td style="color:var(--muted)">${q.index}</td>
-        <td><span class="pill ${tacOpClass(q.op)}">${esc(q.op)}</span></td>
-        <td style="color:var(--cyan); font-family:monospace;">${esc(q.arg1)}</td>
-        <td style="color:var(--purple); font-family:monospace;">${esc(q.arg2)}</td>
-        <td><strong style="color:var(--orange); font-family:monospace;">${esc(q.result)}</strong></td>
+        <td style="color:var(--muted)">${q.index ?? (idx + 1)}</td>
+        <td><span class="pill ${tacOpClass(q.op)}">${esc(q.op || '')}</span></td>
+        <td style="color:var(--cyan); font-family:monospace;">${esc(q.arg1 || '')}</td>
+        <td style="color:var(--purple); font-family:monospace;">${esc(q.arg2 || '')}</td>
+        <td><strong style="color:var(--orange); font-family:monospace;">${esc(q.result || '')}</strong></td>
       </tr>`
     ).join('');
 
-    const errors = data.errors || [];
+    const errors = Array.isArray(data.errors) ? data.errors : [];
     const errBadge = document.getElementById('cntErrors');
     errBadge.textContent = errors.length;
     errBadge.className = 'badge ' + (errors.length ? 'err' : 'ok');
 
     const statusEl = document.getElementById('execStatus');
     if (errors.length === 0) {
-      statusEl.textContent = '✓ Compiled & Executed (0 Errors)';
+      statusEl.textContent = `✓ Compiled & Executed (${data.exec_ms ?? 0} ms)`;
       statusEl.style.color = 'var(--green)';
-      const lines = (data.output || '').trim().split('\n').filter(Boolean);
-      if (lines.length === 0) {
+
+      let rawOut = (data.output || '');
+      for (const st of interactiveSteps) {
+        if (st.prompt && rawOut.startsWith(st.prompt)) {
+          rawOut = rawOut.slice(st.prompt.length);
+        }
+      }
+
+      const historyHtml = interactiveSteps.map((st, idx) =>
+        `<div class="out-line"><span class="out-prompt">&gt;&gt;</span><span>${esc(st.prompt)}<strong style="color:#38bdf8;">${esc(collectedStdinValues[idx])}</strong></span></div>`
+      ).join('');
+
+      const lines = rawOut.trim().split('\n').filter(Boolean);
+      if (lines.length === 0 && !historyHtml) {
         document.getElementById('viewOutput').innerHTML = '<span style="color:var(--muted)">(Program executed with no output)</span>';
       } else {
-        document.getElementById('viewOutput').innerHTML = lines.map(l =>
+        document.getElementById('viewOutput').innerHTML = historyHtml + lines.map(l =>
           `<div class="out-line"><span class="out-prompt">&gt;&gt;</span><span>${esc(l)}</span></div>`
         ).join('');
       }
@@ -477,6 +919,68 @@ jab_tak (count < n) {
       ).join('');
     }
   }
+
+  // --- Extra Polish: Dynamic File Header, Ctrl+Enter Shortcut & Pipeline Strip ---
+  (function addVivaPolish() {
+    const targetSel = document.getElementById('targetLang');
+    const headerDots = document.querySelector('.editor-header .dots span:last-child');
+    const langTag = document.querySelector('.editor-header .lang-tag');
+
+    function syncFileHeader() {
+      const tgt = targetSel ? targetSel.value : 'tac';
+      const meta = {
+        tac:    { file: 'main.urdu', tag: 'UrduLang • UTF-8' },
+        c:      { file: 'main.c',    tag: 'C (GCC) • UTF-8' },
+        cpp:    { file: 'main.cpp',  tag: 'C++ (G++) • UTF-8' },
+        java:   { file: 'Main.java', tag: 'Java (JDK) • UTF-8' },
+        python: { file: 'main.py',   tag: 'Python 3 • UTF-8' }
+      }[tgt] || { file: 'main.urdu', tag: 'UrduLang • UTF-8' };
+      if (headerDots) headerDots.textContent = meta.file;
+      if (langTag) langTag.textContent = meta.tag;
+    }
+
+    if (targetSel) {
+      targetSel.addEventListener('change', syncFileHeader);
+      syncFileHeader();
+    }
+
+    editor.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        compileCode();
+      }
+    });
+
+    const outPanel = document.getElementById('panel-output');
+    if (outPanel && !document.getElementById('pipelineStrip')) {
+      const strip = document.createElement('div');
+      strip.id = 'pipelineStrip';
+      strip.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;font-size:12px;font-weight:700;';
+      outPanel.insertBefore(strip, outPanel.firstChild);
+    }
+
+    const origRenderData = renderData;
+    renderData = function(data) {
+      origRenderData(data);
+      const strip = document.getElementById('pipelineStrip');
+      if (!strip) return;
+      const errs = Array.isArray(data.errors) ? data.errors : [];
+      const errPhases = errs.map(e => String(e.phase || '').toLowerCase());
+      const phases = [
+        { name: '1. Lexical', fail: errPhases.some(p => p.includes('lex')) },
+        { name: '2. Syntax/AST', fail: errPhases.some(p => p.includes('syn') || p.includes('pars')) },
+        { name: '3. Semantic', fail: errPhases.some(p => p.includes('sem')) },
+        { name: '4. TAC & Opt', fail: false },
+        { name: '5. Target Exec', fail: errs.length > 0 && !errPhases.some(p => p.includes('lex') || p.includes('syn') || p.includes('sem')) }
+      ];
+      strip.innerHTML = phases.map(p => {
+        const bg = p.fail ? 'rgba(255,85,85,0.18)' : 'rgba(80,250,123,0.14)';
+        const clr = p.fail ? '#ff5555' : '#50fa7b';
+        const icon = p.fail ? '✘' : '✔';
+        return `<span style="background:${bg};color:${clr};border:1px solid ${clr}55;padding:4px 10px;border-radius:6px;">${p.name} ${icon}</span>`;
+      }).join('<span style="align-self:center;color:#64748b;">→</span>');
+    };
+  })();
 
   window.onload = () => {
     syncEditor();

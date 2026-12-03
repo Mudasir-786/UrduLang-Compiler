@@ -1,13 +1,14 @@
-// Pass/Fail and Distinction Checker
-var int marks = 72;
+public class Main {
+    public static void main(String[] args) {
+        int a = 15 + 25;
+        int b = 6 * 5;
+        int c = a + 0;
+        int d = b * 1;
+        int e = a * 2;
+        e = e;
 
-if (marks >= 80) {
-    print(100); // Distinction code
-} else {
-    if (marks >= 50) {
-        print(50); // Pass code
-    } else {
-        print(0);  // Fail code
+        System.out.println("Value C: " + c);
+        System.out.println("Value D: " + d);
+        System.out.println("Value E: " + e);
     }
 }
-// Output: 100
