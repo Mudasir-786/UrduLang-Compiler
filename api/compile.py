@@ -126,7 +126,6 @@ def compile_urdu_to_py_and_phases(code):
         pad = "    " * indent
         clean = line.rstrip(";").strip()
 
-        # Supports: rakho int n = 7; | rakho float x = 1.5; | rakho n = 7; | ashariya x = 1.5;
         m_decl = re.match(r'^(rakho|ashariya)(?:\s+(int|float|ashariya|string|bool))?\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:=\s*(.+))?$', clean)
         if m_decl:
             kw, opt_type, vname, rhs = m_decl.groups()
@@ -243,7 +242,7 @@ def run_python_sandbox(py_code, stdin_str):
         try:
             return next(lines)
         except StopIteration:
-            return "0"
+            return "4"
     env = {"__builtins__": __builtins__, "input": fake_input}
     try:
         with contextlib.redirect_stdout(out_buf):
@@ -257,9 +256,16 @@ def run_remote_wandbox(code, lang, stdin_str):
     if lang not in comp_map:
         return "", ""
     payload = json.dumps({"compiler": comp_map[lang], "code": code, "stdin": stdin_str}).encode("utf-8")
-    req = urllib.request.Request("https://wandbox.org/api/compile.json", data=payload, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(
+        "https://wandbox.org/api/compile.json",
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        }
+    )
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=12) as resp:
             res = json.loads(resp.read().decode("utf-8"))
             return res.get("program_output", ""), res.get("compiler_error", "") or res.get("program_error", "")
     except Exception as e:
@@ -272,7 +278,7 @@ class handler(BaseHTTPRequestHandler):
         body = self.rfile.read(clen).decode("utf-8")
         data = json.loads(body) if body else {}
         code = data.get("code", "")
-        target = data.get("target", "python")
+        target = str(data.get("target", "python")).lower().strip()
         user_stdin = data.get("stdin", "")
 
         is_urdu = any(k in code for k in ("rakho ", "likho(", "parho(", "jab_tak", "agar ", "agar("))
@@ -282,17 +288,23 @@ class handler(BaseHTTPRequestHandler):
             res_obj["output"] = out
             if err:
                 res_obj["errors"].append({"phase": "RUNTIME", "line": 0, "message": err})
-        else:
+        elif "py" in target:
             res_obj = compile_urdu_to_py_and_phases(code)
-            res_obj["ast"][0]["label"] = f"Program ({target.upper()})"
-            res_obj["generated_codes"] = {lg: (code if lg == target else f"// Direct {target.upper()} mode") for lg in ("c", "cpp", "java", "python")}
-            if target == "python":
-                out, err = run_python_sandbox(code, user_stdin)
-            else:
-                out, err = run_remote_wandbox(code, target, user_stdin)
+            res_obj["ast"][0]["label"] = "Program (Python 3)"
+            res_obj["generated_codes"] = {lg: (code if "py" in lg else "# Direct Python 3 mode") for lg in ("c", "cpp", "java", "python")}
+            out, err = run_python_sandbox(code, user_stdin)
             res_obj["output"] = out
             if err:
-                res_obj["errors"].append({"phase": target.upper(), "line": 0, "message": err})
+                res_obj["errors"].append({"phase": "PYTHON", "line": 0, "message": err})
+        else:
+            lang_key = "cpp" if ("cpp" in target or "c++" in target) else ("java" if "java" in target else "c")
+            res_obj = compile_urdu_to_py_and_phases(code)
+            res_obj["ast"][0]["label"] = f"Program ({lang_key.upper()})"
+            res_obj["generated_codes"] = {lg: (code if lg == lang_key else f"// Direct {lang_key.upper()} mode") for lg in ("c", "cpp", "java", "python")}
+            out, err = run_remote_wandbox(code, lang_key, user_stdin)
+            res_obj["output"] = out
+            if err:
+                res_obj["errors"].append({"phase": lang_key.upper(), "line": 0, "message": err})
 
         res_obj["target"] = target
         res_obj["exec_ms"] = round((time.perf_counter() - t0) * 1000, 2)
