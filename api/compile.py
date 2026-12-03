@@ -5,17 +5,17 @@ import time
 import urllib.request
 
 URDU_KEYWORDS = {
-    "rakho", "ashariya", "likho", "parho", "agar", "warna",
-    "jab_tak", "wapis", "sahi", "galat"
+    "rakho", "int", "float", "ashariya", "string", "bool",
+    "likho", "parho", "agar", "warna", "jab_tak", "wapis", "sahi", "galat"
 }
 
 def tokenize_urdu(code):
     spec = [
-        ("STRING",  r'"[^"]*"'),
+        ("STRING",  r'"[^"]*"|\'[^\']*\''),
         ("FLOAT",   r'\b\d+\.\d+\b'),
         ("INT",     r'\b\d+\b'),
         ("OP",      r'==|!=|<=|>=|&&|\|\||[+\-*/%=<>!]'),
-        ("DELIM",   r'[(){};,]'),
+        ("DELIM",   r'[()\[\]{};,.:#]'),
         ("IDENT",   r'[A-Za-z_][A-Za-z0-9_]*'),
         ("SKIP",    r'[ \t\r]+'),
         ("UNKNOWN", r'.')
@@ -84,7 +84,7 @@ def compile_urdu_to_py_and_phases(code):
                     return {"kind": "BinaryOp", "label": f"BinaryOp ({op})", "children": [expr_ast(lhs), expr_ast(rhs)]}
         if re.match(r'^\d+(\.\d+)?$', expr):
             return {"kind": "Literal", "label": f"Number ({expr})", "children": []}
-        if expr.startswith('"') and expr.endswith('"'):
+        if expr.startswith(('"', "'")) and expr.endswith(('"', "'")):
             return {"kind": "StringLiteral", "label": f"String ({expr})", "children": []}
         return {"kind": "Identifier", "label": f"Ident ({expr})", "children": []}
 
@@ -126,15 +126,22 @@ def compile_urdu_to_py_and_phases(code):
         pad = "    " * indent
         clean = line.rstrip(";").strip()
 
-        m_decl = re.match(r'^(rakho|ashariya)\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$', clean)
+        # Supports: rakho int n = 7; | rakho float x = 1.5; | rakho n = 7; | ashariya x = 1.5;
+        m_decl = re.match(r'^(rakho|ashariya)(?:\s+(int|float|ashariya|string|bool))?\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:=\s*(.+))?$', clean)
         if m_decl:
-            kw, vname, rhs = m_decl.groups()
-            dtype = "float" if kw == "ashariya" else "int"
-            symbols[vname] = {"name": vname, "type": dtype, "scope": "global", "line": line_no, "value": rhs}
-            ast_children.append({"kind": "VarDecl", "label": f"Decl ({dtype} {vname})", "children": [expr_ast(rhs)]})
-            tr = expr_tac(rhs)
+            kw, opt_type, vname, rhs = m_decl.groups()
+            rhs_val = rhs.strip() if rhs else "0"
+            if opt_type in ("float", "ashariya") or kw == "ashariya" or re.match(r'^\d+\.\d+$', rhs_val):
+                dtype = "float"
+            elif opt_type == "string" or rhs_val.startswith(('"', "'")):
+                dtype = "string"
+            else:
+                dtype = "int"
+            symbols[vname] = {"name": vname, "type": dtype, "scope": "local" if indent > 0 else "global", "line": line_no, "value": rhs_val}
+            ast_children.append({"kind": "VarDecl", "label": f"Decl ({dtype} {vname})", "children": [expr_ast(rhs_val)]})
+            tr = expr_tac(rhs_val)
             add_tac("=", tr, "", vname)
-            py_lines.append(f"{pad}{vname} = {rhs}")
+            py_lines.append(f"{pad}{vname} = {rhs_val}")
             continue
 
         m_print = re.match(r'^likho\s*\((.*)\)$', clean)
@@ -168,6 +175,18 @@ def compile_urdu_to_py_and_phases(code):
             block_stack.append(("while", ls, le))
             continue
 
+        m_elif = re.match(r'^warna\s+agar\s*\((.*)\)\s*\{?$', clean)
+        if m_elif:
+            cond = m_elif.group(1).strip()
+            le = new_l()
+            tc = expr_tac(cond)
+            add_tac("IF_FALSE", tc, "", le)
+            ast_children.append({"kind": "ElifStmt", "label": f"WarnaAgar ({cond})", "children": [expr_ast(cond)]})
+            py_lines.append(f"{pad}elif {cond}:")
+            indent += 1
+            block_stack.append(("elif", "", le))
+            continue
+
         m_if = re.match(r'^agar\s*\((.*)\)\s*\{?$', clean)
         if m_if:
             cond = m_if.group(1).strip()
@@ -191,6 +210,8 @@ def compile_urdu_to_py_and_phases(code):
             vname, rhs = m_assign.groups()
             if vname not in symbols:
                 symbols[vname] = {"name": vname, "type": "int", "scope": "global", "line": line_no, "value": rhs}
+            else:
+                symbols[vname]["value"] = rhs
             ast_children.append({"kind": "AssignStmt", "label": f"Assign ({vname})", "children": [expr_ast(rhs)]})
             tr = expr_tac(rhs)
             add_tac("=", tr, "", vname)
