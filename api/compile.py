@@ -1,0 +1,283 @@
+from http.server import BaseHTTPRequestHandler
+import json
+import re
+import time
+import urllib.request
+
+URDU_KEYWORDS = {
+    "rakho", "ashariya", "likho", "parho", "agar", "warna",
+    "jab_tak", "wapis", "sahi", "galat"
+}
+
+def tokenize_urdu(code):
+    spec = [
+        ("STRING",  r'"[^"]*"'),
+        ("FLOAT",   r'\b\d+\.\d+\b'),
+        ("INT",     r'\b\d+\b'),
+        ("OP",      r'==|!=|<=|>=|&&|\|\||[+\-*/%=<>!]'),
+        ("DELIM",   r'[(){};,]'),
+        ("IDENT",   r'[A-Za-z_][A-Za-z0-9_]*'),
+        ("SKIP",    r'[ \t\r]+'),
+        ("UNKNOWN", r'.')
+    ]
+    rx = "|".join(f"(?P<{n}>{p})" for n, p in spec)
+    tokens = []
+    for line_no, raw in enumerate(code.splitlines(), 1):
+        line = raw.split("//")[0]
+        for m in re.finditer(rx, line):
+            k = m.lastgroup
+            v = m.group()
+            if k == "SKIP":
+                continue
+            if k == "IDENT":
+                cat = f"KW_{v.upper()}" if v in URDU_KEYWORDS else "IDENTIFIER"
+            elif k == "FLOAT":
+                cat = "FLOAT_LITERAL"
+            elif k == "INT":
+                cat = "INT_LITERAL"
+            elif k == "STRING":
+                cat = "STRING_LITERAL"
+            elif k == "OP":
+                cat = "OPERATOR"
+            elif k == "DELIM":
+                cat = "DELIMITER"
+            else:
+                cat = "UNKNOWN"
+            tokens.append({"line": line_no, "type": cat, "category": cat, "lexeme": v, "value": v})
+    return tokens
+
+def compile_urdu_to_py_and_phases(code):
+    tokens = tokenize_urdu(code)
+    symbols = {}
+    tac = []
+    opt_tac = []
+    ast_children = []
+    py_lines = []
+    errors = []
+    t_cnt = [1]
+    l_cnt = [1]
+
+    def new_t():
+        t = f"t{t_cnt[0]}"
+        t_cnt[0] += 1
+        return t
+
+    def new_l():
+        l = f"L{l_cnt[0]}"
+        l_cnt[0] += 1
+        return l
+
+    def add_tac(op, a1, a2, res, opt=True):
+        item = {"op": op, "operator": op, "arg1": str(a1), "arg2": str(a2), "result": str(res)}
+        tac.append(item)
+        if opt:
+            opt_tac.append(item)
+
+    def expr_ast(expr):
+        expr = expr.strip()
+        if expr.startswith("(") and expr.endswith(")"):
+            expr = expr[1:-1].strip()
+        for op in ["==", "!=", "<=", ">=", "<", ">", "+", "-", "*", "/", "%"]:
+            if op in expr:
+                lhs, rhs = expr.split(op, 1)
+                if lhs.strip() and rhs.strip():
+                    return {"kind": "BinaryOp", "label": f"BinaryOp ({op})", "children": [expr_ast(lhs), expr_ast(rhs)]}
+        if re.match(r'^\d+(\.\d+)?$', expr):
+            return {"kind": "Literal", "label": f"Number ({expr})", "children": []}
+        if expr.startswith('"') and expr.endswith('"'):
+            return {"kind": "StringLiteral", "label": f"String ({expr})", "children": []}
+        return {"kind": "Identifier", "label": f"Ident ({expr})", "children": []}
+
+    def expr_tac(expr):
+        expr = expr.strip()
+        if expr.startswith("(") and expr.endswith(")"):
+            expr = expr[1:-1].strip()
+        for op in ["==", "!=", "<=", ">=", "<", ">", "+", "-", "*", "/", "%"]:
+            if op in expr:
+                lhs, rhs = expr.split(op, 1)
+                lhs, rhs = lhs.strip(), rhs.strip()
+                if lhs and rhs:
+                    t = new_t()
+                    add_tac(op, lhs, rhs, t, opt=False)
+                    if re.match(r'^\d+$', lhs) and re.match(r'^\d+$', rhs) and op in ("+", "-", "*"):
+                        opt_tac.append({"op": "=", "operator": "=", "arg1": str(eval(f"{lhs}{op}{rhs}")), "arg2": "", "result": t})
+                    else:
+                        opt_tac.append({"op": op, "operator": op, "arg1": lhs, "arg2": rhs, "result": t})
+                    return t
+        return expr
+
+    indent = 0
+    block_stack = []
+    for line_no, raw in enumerate(code.splitlines(), 1):
+        line = raw.split("//")[0].strip()
+        if not line:
+            continue
+        if line.startswith("}"):
+            indent = max(0, indent - 1)
+            if block_stack:
+                btype, l_start, l_end = block_stack.pop()
+                if btype == "while":
+                    add_tac("GOTO", "", "", l_start)
+                add_tac("LABEL", "", "", l_end)
+            line = line[1:].strip()
+            if not line:
+                continue
+
+        pad = "    " * indent
+        clean = line.rstrip(";").strip()
+
+        m_decl = re.match(r'^(rakho|ashariya)\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$', clean)
+        if m_decl:
+            kw, vname, rhs = m_decl.groups()
+            dtype = "float" if kw == "ashariya" else "int"
+            symbols[vname] = {"name": vname, "type": dtype, "scope": "global", "line": line_no, "value": rhs}
+            ast_children.append({"kind": "VarDecl", "label": f"Decl ({dtype} {vname})", "children": [expr_ast(rhs)]})
+            tr = expr_tac(rhs)
+            add_tac("=", tr, "", vname)
+            py_lines.append(f"{pad}{vname} = {rhs}")
+            continue
+
+        m_print = re.match(r'^likho\s*\((.*)\)$', clean)
+        if m_print:
+            arg = m_print.group(1).strip()
+            ast_children.append({"kind": "PrintStmt", "label": f"Likho ({arg})", "children": [expr_ast(arg)]})
+            tv = expr_tac(arg)
+            add_tac("PRINT", tv, "", "stdout")
+            py_lines.append(f"{pad}print({arg})")
+            continue
+
+        m_read = re.match(r'^parho\s*\(([A-Za-z_][A-Za-z0-9_]*)\)$', clean)
+        if m_read:
+            vname = m_read.group(1)
+            cast = "float" if symbols.get(vname, {}).get("type") == "float" else "int"
+            ast_children.append({"kind": "InputStmt", "label": f"Parho ({vname})", "children": []})
+            add_tac("READ", "stdin", "", vname)
+            py_lines.append(f"{pad}{vname} = {cast}(input())")
+            continue
+
+        m_while = re.match(r'^jab_tak\s*\((.*)\)\s*\{?$', clean)
+        if m_while:
+            cond = m_while.group(1).strip()
+            ls, le = new_l(), new_l()
+            add_tac("LABEL", "", "", ls)
+            tc = expr_tac(cond)
+            add_tac("IF_FALSE", tc, "", le)
+            ast_children.append({"kind": "WhileStmt", "label": f"JabTak ({cond})", "children": [expr_ast(cond)]})
+            py_lines.append(f"{pad}while {cond}:")
+            indent += 1
+            block_stack.append(("while", ls, le))
+            continue
+
+        m_if = re.match(r'^agar\s*\((.*)\)\s*\{?$', clean)
+        if m_if:
+            cond = m_if.group(1).strip()
+            le = new_l()
+            tc = expr_tac(cond)
+            add_tac("IF_FALSE", tc, "", le)
+            ast_children.append({"kind": "IfStmt", "label": f"Agar ({cond})", "children": [expr_ast(cond)]})
+            py_lines.append(f"{pad}if {cond}:")
+            indent += 1
+            block_stack.append(("if", "", le))
+            continue
+
+        if clean.startswith("warna"):
+            py_lines.append(f"{pad}else:")
+            indent += 1
+            block_stack.append(("else", "", new_l()))
+            continue
+
+        m_assign = re.match(r'^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$', clean)
+        if m_assign:
+            vname, rhs = m_assign.groups()
+            if vname not in symbols:
+                symbols[vname] = {"name": vname, "type": "int", "scope": "global", "line": line_no, "value": rhs}
+            ast_children.append({"kind": "AssignStmt", "label": f"Assign ({vname})", "children": [expr_ast(rhs)]})
+            tr = expr_tac(rhs)
+            add_tac("=", tr, "", vname)
+            py_lines.append(f"{pad}{vname} = {rhs}")
+
+    py_code = "\n".join(py_lines) if py_lines else "pass"
+    c_body = "\n".join("    " + l.replace(":", " {") + (";" if not l.endswith(":") and not l.strip().startswith("}") else "") for l in py_lines)
+    c_code = f"#include <stdio.h>\n\nint main() {{\n{c_body}\n    return 0;\n}}"
+    cpp_code = f"#include <iostream>\n\nint main() {{\n{c_body}\n    return 0;\n}}"
+    java_code = f"public class Main {{\n    public static void main(String[] args) {{\n{c_body}\n    }}\n}}"
+
+    return {
+        "tokens": tokens,
+        "ast": [{"kind": "Program", "label": "Program (UrduLang)", "children": ast_children}],
+        "symbols": list(symbols.values()),
+        "tac": tac,
+        "optimized_tac": opt_tac,
+        "optimized": opt_tac,
+        "optimizer": opt_tac,
+        "errors": errors,
+        "generated_codes": {"python": py_code, "c": c_code, "cpp": cpp_code, "java": java_code}
+    }
+
+def run_python_sandbox(py_code, stdin_str):
+    import io, contextlib
+    lines = iter(stdin_str.splitlines())
+    out_buf = io.StringIO()
+    def fake_input(prompt=""):
+        try:
+            return next(lines)
+        except StopIteration:
+            return "0"
+    env = {"__builtins__": __builtins__, "input": fake_input}
+    try:
+        with contextlib.redirect_stdout(out_buf):
+            exec(py_code, env)
+        return out_buf.getvalue(), ""
+    except Exception as e:
+        return out_buf.getvalue(), str(e)
+
+def run_remote_wandbox(code, lang, stdin_str):
+    comp_map = {"c": "gcc-head", "cpp": "g++-head", "java": "openjdk-head"}
+    if lang not in comp_map:
+        return "", ""
+    payload = json.dumps({"compiler": comp_map[lang], "code": code, "stdin": stdin_str}).encode("utf-8")
+    req = urllib.request.Request("https://wandbox.org/api/compile.json", data=payload, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+            return res.get("program_output", ""), res.get("compiler_error", "") or res.get("program_error", "")
+    except Exception as e:
+        return "", f"Cloud runner note: {e}"
+
+class handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        t0 = time.perf_counter()
+        clen = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(clen).decode("utf-8")
+        data = json.loads(body) if body else {}
+        code = data.get("code", "")
+        target = data.get("target", "python")
+        user_stdin = data.get("stdin", "")
+
+        is_urdu = any(k in code for k in ("rakho ", "likho(", "parho(", "jab_tak", "agar ", "agar("))
+        if is_urdu:
+            res_obj = compile_urdu_to_py_and_phases(code)
+            out, err = run_python_sandbox(res_obj["generated_codes"]["python"], user_stdin)
+            res_obj["output"] = out
+            if err:
+                res_obj["errors"].append({"phase": "RUNTIME", "line": 0, "message": err})
+        else:
+            res_obj = compile_urdu_to_py_and_phases(code)
+            res_obj["ast"][0]["label"] = f"Program ({target.upper()})"
+            res_obj["generated_codes"] = {lg: (code if lg == target else f"// Direct {target.upper()} mode") for lg in ("c", "cpp", "java", "python")}
+            if target == "python":
+                out, err = run_python_sandbox(code, user_stdin)
+            else:
+                out, err = run_remote_wandbox(code, target, user_stdin)
+            res_obj["output"] = out
+            if err:
+                res_obj["errors"].append({"phase": target.upper(), "line": 0, "message": err})
+
+        res_obj["target"] = target
+        res_obj["exec_ms"] = round((time.perf_counter() - t0) * 1000, 2)
+        out_bytes = json.dumps(res_obj).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(out_bytes)))
+        self.end_headers()
+        self.wfile.write(out_bytes)

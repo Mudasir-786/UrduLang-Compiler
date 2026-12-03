@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/compile", "destination": "/api/compile.py" },
+    { "source": "/visualizer", "destination": "/visualizer/index.html" },
+    { "source": "/visualizer/", "destination": "/visualizer/index.html" },
+    { "source": "/", "destination": "/visualizer/index.html" }
+  ]
+}
