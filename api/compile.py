@@ -45,6 +45,39 @@ def tokenize_urdu(code):
             tokens.append({"line": line_no, "type": cat, "category": cat, "lexeme": v, "value": v})
     return tokens
 
+def detect_language_mismatch(code, target):
+    stripped = "\n".join(l.split("//")[0].split("# ")[0] for l in code.splitlines())
+    has_cpp = bool(re.search(r'(#include\s*<iostream>|using\s+namespace\s+std|cout\s*<<|cin\s*>>)', code))
+    has_c = bool(re.search(r'(#include\s*<stdio\.h>|printf\s*\(|scanf\s*\()', code))
+    has_java = bool(re.search(r'(public\s+class\s+|System\.out\.println|Scanner\s+\w+\s*=\s*new\s+Scanner)', code))
+    has_py = bool(re.search(r'(^\s*def\s+\w+\s*\(|^\s*elif\s+|int\s*\(\s*input\s*\(\s*\)\s*\)|^\s*print\s*\()', stripped, re.M)) and not (has_cpp or has_c or has_java)
+
+    if "py" in target:
+        if has_cpp:
+            return "Language Mismatch Error: C++ syntax (#include <iostream> / cout / cin) detected while Target is set to Python 3!"
+        if has_c:
+            return "Language Mismatch Error: C syntax (#include <stdio.h> / printf / scanf) detected while Target is set to Python 3!"
+        if has_java:
+            return "Language Mismatch Error: Java syntax (public class / System.out.println) detected while Target is set to Python 3!"
+    elif "cpp" in target or "c++" in target:
+        if has_py:
+            return "Language Mismatch Error: Python syntax (print / input / indentation) detected while Target is set to C++ (G++)!"
+        if has_java:
+            return "Language Mismatch Error: Java syntax (public class / System.out) detected while Target is set to C++ (G++)!"
+    elif "java" in target:
+        if has_py:
+            return "Language Mismatch Error: Python syntax detected while Target is set to Java (JDK)!"
+        if has_cpp or has_c:
+            return "Language Mismatch Error: C/C++ syntax (#include / cout / printf) detected while Target is set to Java (JDK)!"
+    else:  # Target: C (GCC)
+        if has_py:
+            return "Language Mismatch Error: Python syntax (print / input) detected while Target is set to C (GCC)!"
+        if has_cpp:
+            return "Language Mismatch Error: C++ syntax (<iostream> / cout / cin) detected while Target is set to C (GCC)!"
+        if has_java:
+            return "Language Mismatch Error: Java syntax (public class / System.out) detected while Target is set to C (GCC)!"
+    return ""
+
 def compile_urdu_to_py_and_phases(code):
     tokens = tokenize_urdu(code)
     symbols = {}
@@ -241,7 +274,7 @@ def run_python_sandbox(py_code, stdin_str):
         try:
             return next(lines)
         except StopIteration:
-            return "4"
+            return "1"
     env = {"__builtins__": __builtins__, "input": fake_input}
     try:
         with contextlib.redirect_stdout(out_buf):
@@ -337,24 +370,30 @@ class handler(BaseHTTPRequestHandler):
             res_obj["output"] = out
             if err:
                 res_obj["errors"].append({"phase": "RUNTIME", "line": 0, "message": err})
-        elif "py" in target:
-            res_obj = compile_urdu_to_py_and_phases(code)
-            res_obj["ast"][0]["label"] = "Program (Python 3)"
-            res_obj["generated_codes"] = {lg: (code if "py" in lg else "# Direct Python 3 mode") for lg in ("c", "cpp", "java", "python")}
-            out, err = run_python_sandbox(code, user_stdin)
-            res_obj["output"] = out
-            if err:
-                res_obj["errors"].append({"phase": "PYTHON", "line": 0, "message": err})
         else:
-            lang_key = "cpp" if ("cpp" in target or "c++" in target) else ("java" if "java" in target else "c")
-            res_obj = compile_urdu_to_py_and_phases(code)
-            res_obj["ast"][0]["label"] = f"Program ({lang_key.upper()})"
-            res_obj["generated_codes"] = {lg: (code if lg == lang_key else f"// Direct {lang_key.upper()} mode") for lg in ("c", "cpp", "java", "python")}
-            py_equiv = transpile_clike_to_py(code)
-            out, err = run_python_sandbox(py_equiv, user_stdin)
-            res_obj["output"] = out
-            if err:
-                res_obj["errors"].append({"phase": lang_key.upper(), "line": 0, "message": err})
+            mismatch_err = detect_language_mismatch(code, target)
+            if mismatch_err:
+                res_obj = compile_urdu_to_py_and_phases(code)
+                res_obj["output"] = ""
+                res_obj["errors"].append({"phase": "SYNTAX / TARGET CHECK", "line": 1, "message": mismatch_err})
+            elif "py" in target:
+                res_obj = compile_urdu_to_py_and_phases(code)
+                res_obj["ast"][0]["label"] = "Program (Python 3)"
+                res_obj["generated_codes"] = {lg: (code if "py" in lg else "# Direct Python 3 mode") for lg in ("c", "cpp", "java", "python")}
+                out, err = run_python_sandbox(code, user_stdin)
+                res_obj["output"] = out
+                if err:
+                    res_obj["errors"].append({"phase": "PYTHON", "line": 0, "message": err})
+            else:
+                lang_key = "cpp" if ("cpp" in target or "c++" in target) else ("java" if "java" in target else "c")
+                res_obj = compile_urdu_to_py_and_phases(code)
+                res_obj["ast"][0]["label"] = f"Program ({lang_key.upper()})"
+                res_obj["generated_codes"] = {lg: (code if lg == lang_key else f"// Direct {lang_key.upper()} mode") for lg in ("c", "cpp", "java", "python")}
+                py_equiv = transpile_clike_to_py(code)
+                out, err = run_python_sandbox(py_equiv, user_stdin)
+                res_obj["output"] = out
+                if err:
+                    res_obj["errors"].append({"phase": lang_key.upper(), "line": 0, "message": err})
 
         res_obj["target"] = target
         res_obj["exec_ms"] = round((time.perf_counter() - t0) * 1000, 2)
